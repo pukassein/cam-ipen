@@ -1,9 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Lock } from 'lucide-react';
 import { getRuleForTechnique, OPERATING_HOURS } from '../../config/schedulingRules';
-import type { DynamicDatabaseState } from '../../data/seedData';
-import { STATIC_EQUIPMENT } from '../../data/staticContent';
-import type { AccountRole, AvailabilityBlock, Booking } from '../../types/database';
+import type { AccountRole, AvailabilityBlock, Booking, DynamicDatabaseState } from '../../types/database';
 import {
   formatDateBR,
   formatMonthYearBR,
@@ -45,10 +43,10 @@ export const ScheduleCalendar: React.FC<ScheduleCalendarProps> = ({
   );
   const todayISO = toISODate(new Date());
 
-  const staticEquip = STATIC_EQUIPMENT.find((e) => e.id === equipmentId);
+  const selectedEquipment = db.equipment.find((e) => e.id === equipmentId);
   const statusRecord = db.equipment_status.find((s) => s.equipment_id === equipmentId);
   const equipStatus = statusRecord?.status || 'Disponível';
-  const rule = getRuleForTechnique(staticEquip?.technique_code || 'MEV');
+  const rule = getRuleForTechnique(selectedEquipment?.technique_code || 'MEV');
   const sessionMinutes = rule.session_duration_minutes;
   const isAdmin = activeRole === 'admin';
 
@@ -76,7 +74,7 @@ export const ScheduleCalendar: React.FC<ScheduleCalendarProps> = ({
   );
 
   const getSlotsForDate = (dateISO: string) => {
-    if (!staticEquip || equipStatus !== 'Disponível') return [];
+    if (!selectedEquipment || equipStatus !== 'Disponível') return [];
     const [y, m, d] = dateISO.split('-').map(Number);
     const dayOfWeek = new Date(y, m - 1, d).getDay();
     if (!OPERATING_HOURS.open_days.includes(dayOfWeek)) return [];
@@ -163,7 +161,7 @@ export const ScheduleCalendar: React.FC<ScheduleCalendarProps> = ({
 
   const getBookingLabel = (b: Booking): string => {
     if (isAdmin) {
-      const eq = STATIC_EQUIPMENT.find((e) => e.id === b.equipment_id);
+      const eq = db.equipment.find((e) => e.id === b.equipment_id);
       const shortName = b.requester_name.split(' (')[0];
       return allowAllEquipment && equipmentId === 'all'
         ? `${eq?.name || ''} · ${shortName}`
@@ -231,9 +229,9 @@ export const ScheduleCalendar: React.FC<ScheduleCalendarProps> = ({
         </div>
       </div>
 
-      {staticEquip && equipStatus !== 'Disponível' && equipmentId !== 'all' && (
+      {selectedEquipment && equipStatus !== 'Disponível' && equipmentId !== 'all' && (
         <div className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
-          O equipamento <strong>{staticEquip.name}</strong> encontra-se com status <strong>{equipStatus}</strong>.
+          O equipamento <strong>{selectedEquipment.name}</strong> encontra-se com status <strong>{equipStatus}</strong>.
           {statusRecord?.operational_notice ? ` ${statusRecord.operational_notice}` : ''}
         </div>
       )}

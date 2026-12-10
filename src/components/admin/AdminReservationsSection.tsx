@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Calendar, List, Lock, Plus, Trash2, X } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
-import { STATIC_EQUIPMENT } from '../../data/staticContent';
 import { camService } from '../../services/camService';
 import type { Booking, BookingStatus } from '../../types/database';
 import { formatDateBR, toISODate } from '../../utils/formatters';
@@ -24,8 +23,8 @@ export const AdminReservationsSection: React.FC = () => {
 
   // Modal: Manual Booking
   const [showManualModal, setShowManualModal] = useState(false);
-  const [manualEquipId, setManualEquipId] = useState(STATIC_EQUIPMENT[0].id);
-  const [manualUserId, setManualUserId] = useState('user-demo');
+  const [manualEquipId, setManualEquipId] = useState('');
+  const [manualUserId, setManualUserId] = useState('');
   const [manualDate, setManualDate] = useState(toISODate(new Date()));
   const [manualStart, setManualStart] = useState('08:00');
   const [manualEnd, setManualEnd] = useState('10:00');
@@ -41,7 +40,7 @@ export const AdminReservationsSection: React.FC = () => {
   const [blockReason, setBlockReason] = useState('');
 
   const getEquipName = (id: string) =>
-    id === 'all' ? 'Toda a Central (CAM)' : STATIC_EQUIPMENT.find((e) => e.id === id)?.name || id;
+    id === 'all' ? 'Toda a Central (CAM)' : db?.equipment.find((e) => e.id === id)?.name || id;
 
   const filteredBookings = useMemo(() => {
     if (!db) return [];
@@ -202,7 +201,8 @@ export const AdminReservationsSection: React.FC = () => {
           <button
             type="button"
             onClick={() => {
-              setManualEquipId(filterEquip === 'all' ? STATIC_EQUIPMENT[0].id : filterEquip);
+              setManualEquipId(filterEquip === 'all' ? db.equipment[0]?.id || '' : filterEquip);
+              setManualUserId(db.profiles[0]?.id || '');
               setManualDate(selectedDate);
               setShowManualModal(true);
             }}
@@ -228,7 +228,7 @@ export const AdminReservationsSection: React.FC = () => {
               className="border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800"
             >
               <option value="all">Todos os equipamentos</option>
-              {STATIC_EQUIPMENT.map((eq) => (
+              {db.equipment.map((eq) => (
                 <option key={eq.id} value={eq.id}>
                   {eq.name}
                 </option>
@@ -592,7 +592,7 @@ export const AdminReservationsSection: React.FC = () => {
                   onChange={(e) => setManualEquipId(e.target.value)}
                   className="w-full border border-slate-300 px-3 py-2"
                 >
-                  {STATIC_EQUIPMENT.map((eq) => (
+                  {db.equipment.map((eq) => (
                     <option key={eq.id} value={eq.id}>
                       {eq.name}
                     </option>
@@ -721,7 +721,7 @@ export const AdminReservationsSection: React.FC = () => {
                   className="w-full border border-slate-300 px-3 py-2"
                 >
                   <option value="all">Toda a Central (CAM)</option>
-                  {STATIC_EQUIPMENT.map((eq) => (
+                  {db.equipment.map((eq) => (
                     <option key={eq.id} value={eq.id}>
                       {eq.name}
                     </option>

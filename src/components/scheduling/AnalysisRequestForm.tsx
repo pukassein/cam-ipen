@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Send } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
-import { STATIC_EQUIPMENT } from '../../data/staticContent';
 import { camService } from '../../services/camService';
 import { formatDateBR } from '../../utils/formatters';
 
@@ -19,10 +18,8 @@ export const AnalysisRequestForm: React.FC<AnalysisRequestFormProps> = ({
   selectedSlot,
   onSuccess,
 }) => {
-  const { currentUser, refreshDb, addToast } = useApp();
+  const { db, currentUser, refreshDb, addToast } = useApp();
 
-  const [guestName, setGuestName] = useState('');
-  const [guestInstitution, setGuestInstitution] = useState('');
   const [projectOrObjective, setProjectOrObjective] = useState('');
   const [supervisorName, setSupervisorName] = useState(currentUser?.supervisor_name || '');
   const [sampleInfo, setSampleInfo] = useState('');
@@ -35,10 +32,14 @@ export const AnalysisRequestForm: React.FC<AnalysisRequestFormProps> = ({
     }
   }, [currentUser]);
 
-  const equipment = STATIC_EQUIPMENT.find((e) => e.id === equipmentId);
+  const equipment = db?.equipment.find((e) => e.id === equipmentId);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!currentUser) {
+      addToast({ title: 'Entre na sua conta para solicitar uma análise', variant: 'warning' });
+      return;
+    }
     if (!selectedSlot) {
       addToast({
         title: 'Selecione um horário disponível no calendário',
@@ -47,10 +48,8 @@ export const AnalysisRequestForm: React.FC<AnalysisRequestFormProps> = ({
       return;
     }
 
-    const requesterName = currentUser ? currentUser.full_name : guestName.trim();
-    const requesterInstitution = currentUser
-      ? `${currentUser.institution}${currentUser.department ? ` · ${currentUser.department}` : ''}`
-      : guestInstitution.trim();
+    const requesterName = currentUser.full_name;
+    const requesterInstitution = `${currentUser.institution}${currentUser.department ? ` · ${currentUser.department}` : ''}`;
 
     if (!requesterName || !requesterInstitution || !projectOrObjective.trim() || !sampleInfo.trim()) {
       addToast({
@@ -64,7 +63,7 @@ export const AnalysisRequestForm: React.FC<AnalysisRequestFormProps> = ({
     try {
       const booking = await camService.createBooking({
         equipment_id: equipmentId,
-        user_id: currentUser?.id || 'user-demo',
+        user_id: currentUser.id,
         requester_name: requesterName,
         requester_institution: requesterInstitution,
         date: selectedDate,
@@ -145,29 +144,9 @@ export const AnalysisRequestForm: React.FC<AnalysisRequestFormProps> = ({
           </Link>
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="block text-xs font-medium text-slate-700">Nome do solicitante *</label>
-            <input
-              type="text"
-              required
-              value={guestName}
-              onChange={(e) => setGuestName(e.target.value)}
-              placeholder="Seu nome completo"
-              className="mt-1 w-full border border-slate-300 px-3 py-2 text-sm focus:border-[#0a2540] focus:outline-none"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-700">Instituição / Departamento *</label>
-            <input
-              type="text"
-              required
-              value={guestInstitution}
-              onChange={(e) => setGuestInstitution(e.target.value)}
-              placeholder="Ex.: IPEN/CNEN · CECTM"
-              className="mt-1 w-full border border-slate-300 px-3 py-2 text-sm focus:border-[#0a2540] focus:outline-none"
-            />
-          </div>
+        <div className="border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950">
+          <p>É necessário entrar em uma conta confirmada para enviar uma solicitação.</p>
+          <Link to="/login" className="mt-2 inline-block font-semibold underline">Entrar ou criar conta</Link>
         </div>
       )}
 
@@ -230,7 +209,7 @@ export const AnalysisRequestForm: React.FC<AnalysisRequestFormProps> = ({
         </p>
         <button
           type="submit"
-          disabled={submitting || !selectedSlot}
+          disabled={submitting || !selectedSlot || !currentUser}
           className="inline-flex min-h-11 w-full items-center justify-center gap-2 bg-[#0a2540] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#123b66] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:text-xs"
         >
           <Send className="h-3.5 w-3.5" />

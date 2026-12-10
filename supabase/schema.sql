@@ -231,6 +231,25 @@ $$;
 revoke all on function public.is_admin() from public;
 grant execute on function public.is_admin() to authenticated, anon;
 
+-- Privacy-safe calendar feed. It exposes only occupied times, never requester,
+-- project, sample, or contact data.
+create or replace function public.get_booking_slots()
+returns table (
+  id uuid,
+  equipment_id text,
+  date date,
+  start_time time,
+  end_time time,
+  status public.booking_status
+)
+language sql stable security definer set search_path = '' as $$
+  select b.id, b.equipment_id, b.date, b.start_time, b.end_time, b.status
+  from public.bookings b
+  where b.status in ('Pendente', 'Confirmado');
+$$;
+revoke all on function public.get_booking_slots() from public;
+grant execute on function public.get_booking_slots() to anon, authenticated;
+
 -- RLS controls rows; these triggers also protect privileged columns inside those rows.
 create or replace function public.protect_profile_privileges()
 returns trigger language plpgsql set search_path = '' as $$
@@ -334,6 +353,8 @@ create policy bookings_select_own_or_admin on public.bookings for select to auth
 using (user_id = auth.uid() or public.is_admin());
 create policy bookings_insert_own on public.bookings for insert to authenticated
 with check (user_id = auth.uid() and status = 'Pendente');
+create policy bookings_insert_admin on public.bookings for insert to authenticated
+with check (public.is_admin());
 create policy bookings_update_own_or_admin on public.bookings for update to authenticated
 using (user_id = auth.uid() or public.is_admin())
 with check (user_id = auth.uid() or public.is_admin());
@@ -374,6 +395,51 @@ values
   ('eq-xps','Em instalação','Instrumento em etapa de instalação.'),
   ('eq-ldir','Temporariamente indisponível','Disponibilidade temporariamente suspensa.')
 on conflict (equipment_id) do nothing;
+
+-- Full catalog content previously bundled in the browser demo. Keeping it here
+-- makes Supabase the single source of truth for public and administrative pages.
+update public.equipment set
+  scientific_description = 'Sistema de microscopia eletrônica de varredura de alta resolução equipado com canhão de emissão de campo Schottky (FEG), operando de 0,5 a 30 kV com corrente máxima de 300 nA. Possui detectores SE, BSE, STEM e EDS integrados ao software SMILE VIEW Lab.',
+  specifications = '[{"label":"Fabricante","value":"JEOL"},{"label":"Modelo","value":"JSM-IT700HR"},{"label":"Fonte de elétrons","value":"Schottky FEG"},{"label":"Tensão de aceleração","value":"0,5–30 kV"},{"label":"Resolução","value":"1 nm"},{"label":"Detectores","value":"SE, BSE, STEM e EDS"},{"label":"Corrente máxima","value":"300 nA"},{"label":"Software","value":"SMILE VIEW Lab"},{"label":"Duração padrão da sessão","value":"2 horas"}]'::jsonb,
+  applications = array['Caracterização morfológica de nanomateriais e superfícies','Microanálise elementar pontual e mapeamento por EDS','Imageamento de materiais sensíveis em baixa tensão de aceleração'],
+  sample_preparation = 'Amostras devem estar secas, livres de solventes voláteis e compatíveis com alto vácuo. Amostras não condutoras podem exigir recobrimento condutor prévio.',
+  usage_rules = 'Sessões padrão de 2 horas. Limite semanal de 4 sessões por usuário e limite mensal de 8 sessões por orientador responsável.',
+  location_room = 'Laboratório de Microscopia — CAM/IPEN',
+  image_url = 'https://www.jeol.com/products/assets/images/JSM-IT700HR_en.png'
+where id = 'eq-mev-jeol';
+
+update public.equipment set
+  scientific_description = 'Equipamento de microscopia eletrônica de varredura com fonte FEG, tensão de aceleração de 1 a 20 kV e ampliação de até 2.000.000×. Inclui detectores SE, BSE e EDS (B a Cf), estágio motorizado XY e software Elemental Mapping.',
+  specifications = '[{"label":"Fabricante","value":"Thermo Fisher Scientific"},{"label":"Modelo","value":"Phenom Pharos G2"},{"label":"Fonte de elétrons","value":"FEG"},{"label":"Tensão de aceleração","value":"1–20 kV"},{"label":"Ampliação","value":"até 2.000.000×"},{"label":"Detectores","value":"SE, BSE e EDS"},{"label":"Detecção elementar","value":"B a Cf"},{"label":"Estágio","value":"Estágio motorizado XY"},{"label":"Software","value":"Elemental Mapping"},{"label":"Duração padrão da sessão","value":"2 horas"}]'::jsonb,
+  applications = array['Inspeção rápida de microestruturas, pós e partículas','Mapeamento elementar em amostras metalúrgicas e cerâmicas'],
+  sample_preparation = 'Amostras fixadas em porta-amostras padrão com fita de carbono condutora, secas e desengorduradas.',
+  usage_rules = 'Sessões padrão de 2 horas. Limite semanal de 4 sessões por usuário e limite mensal de 8 sessões por orientador responsável.',
+  location_room = 'Laboratório de Microscopia — CAM/IPEN',
+  image_url = 'https://www.thermofisher.com/content/dam/tfsite/images/storefront/electron-microscopy/products/phenom-pharos/Phenom-Pharos-Product-Image-1024x576.png'
+where id = 'eq-mev-thermo';
+
+update public.equipment set
+  scientific_description = 'Difratômetro de raios X Rigaku SmartLab SE configurado em geometria Bragg-Brentano, com intervalo angular de 2–140° (2θ), radiação Cu Kα (1,5418 Å) e detector D/teX Ultra 250. Operado via SmartLab Studio II, com suporte à análise quantitativa pelo método de Rietveld.',
+  specifications = '[{"label":"Fabricante","value":"Rigaku"},{"label":"Modelo","value":"SmartLab SE"},{"label":"Geometria","value":"Bragg-Brentano"},{"label":"Intervalo angular","value":"2–140° (2θ)"},{"label":"Radiação","value":"Cu Kα, 1,5418 Å"},{"label":"Detector","value":"D/teX Ultra 250"},{"label":"Software","value":"SmartLab Studio II"},{"label":"Análise quantitativa","value":"Método de Rietveld"},{"label":"Duração padrão da sessão","value":"4 horas"}]'::jsonb,
+  applications = array['Identificação qualitativa e quantitativa de fases cristalinas','Refinamento estrutural pelo método de Rietveld'],
+  sample_preparation = 'Amostras em pó devem estar finamente maceradas; amostras sólidas devem apresentar superfície plana compatível com o porta-amostras.',
+  usage_rules = 'Sessões padrão de 4 horas. Limite semanal de 2 sessões por usuário e limite mensal de 2 sessões por orientador responsável.',
+  location_room = 'Laboratório de Difração de Raios X — CAM/IPEN',
+  image_url = 'https://rigaku.com/hs-fs/hubfs/2024%20Rigaku%20Global%20Site/Products/X-ray%20diffraction%20and%20Scattering/XRD/SmartLab%20SE/SmartLab%20SE%20highly%20versatile%20multipurpose%20X-ray%20diffractometer%20%28doors%20closed%29.jpg'
+where id = 'eq-drx-smartlab';
+
+update public.equipment set image_url = '/src/assets/images/equip_met_tem_1796323199524.jpg' where id = 'eq-met';
+update public.equipment set image_url = '/src/assets/images/equip_xps_vacuum_1796323200097.jpg' where id = 'eq-xps';
+
+insert into public.announcements (title, message, publication_date, status)
+select
+  'Limites de agendamento para MEV e DRX',
+  'Consulte as normas de utilização antes de submeter novas solicitações: sessões de 2 horas para MEV e 4 horas para DRX, sujeitas à avaliação técnica.',
+  current_date,
+  'published'
+where not exists (
+  select 1 from public.announcements where title = 'Limites de agendamento para MEV e DRX'
+);
 
 insert into public.team_members
   (full_name, role_title, biography, email, image_url, lattes_url, linkedin_url, display_order)

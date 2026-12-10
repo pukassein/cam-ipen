@@ -5,7 +5,6 @@ import { useApp } from '../../contexts/AppContext';
 import {
   ANALYTICAL_TECHNIQUES,
   INSTITUTIONAL_INFO,
-  STATIC_EQUIPMENT,
   STATIC_TEAM,
 } from '../../data/staticContent';
 import { EquipmentVisual } from '../../components/ui/EquipmentVisual';
@@ -20,7 +19,7 @@ export const HomePage: React.FC = () => {
     .filter((a) => a.status === 'published')
     .sort((a, b) => b.publication_date.localeCompare(a.publication_date));
 
-  const featuredEquipment = STATIC_EQUIPMENT.slice(0, 3);
+  const featuredEquipment = (db?.equipment || []).slice(0, 3);
 
   return (
     <div>
@@ -134,7 +133,7 @@ export const HomePage: React.FC = () => {
               to="/equipamentos"
               className="text-xs font-medium text-[#0e7490] hover:underline whitespace-nowrap"
             >
-              Catálogo completo ({STATIC_EQUIPMENT.length})
+              Catálogo completo ({db?.equipment.length || 0})
             </Link>
           </div>
 

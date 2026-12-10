@@ -1,7 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import type { DynamicDatabaseState } from '../data/seedData';
 import { camService } from '../services/camService';
-import type { AccountRole, EquipmentOperationalStatus, Profile } from '../types/database';
+import type { AccountRole, DynamicDatabaseState, EquipmentOperationalStatus, Profile } from '../types/database';
 import { supabase } from '../lib/supabase';
 import { authService } from '../services/authService';
 
@@ -61,12 +60,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let active = true;
     const loadProfile = async (userId?: string) => {
       if (!userId) {
-        if (active) setAuthenticatedProfile(null);
+        if (active) {
+          setAuthenticatedProfile(null);
+          await refreshDb();
+        }
         return;
       }
       try {
         const data = await authService.getOrCreateProfile(userId);
-        if (active && data) setAuthenticatedProfile(data as Profile);
+        if (active && data) {
+          setAuthenticatedProfile(data as Profile);
+          await refreshDb();
+        }
       } catch {
         if (active) setAuthenticatedProfile(null);
       }
@@ -79,7 +84,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       active = false;
       listener.subscription.unsubscribe();
     };
-  }, []);
+  }, [refreshDb]);
 
   const addToast = useCallback((toast: Omit<ToastMessage, 'id'>) => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;

@@ -1,7 +1,6 @@
 import React from 'react';
 import { ArrowRight, Calendar, Clock, Cpu } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
-import { STATIC_EQUIPMENT } from '../../data/staticContent';
 import { formatDateBR, toISODate } from '../../utils/formatters';
 import { BookingStatusText, EquipmentStatusText } from '../ui/StatusIndicator';
 
@@ -17,7 +16,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({ onNa
   const todayISO = toISODate(new Date());
 
   const getEquipName = (id: string) =>
-    STATIC_EQUIPMENT.find((e) => e.id === id)?.name || id;
+    db.equipment.find((e) => e.id === id)?.name || id;
 
   const todayBookings = db.bookings
     .filter((b) => b.date === todayISO && b.status !== 'Cancelado' && b.status !== 'Rejeitado')
@@ -32,7 +31,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({ onNa
     .sort((a, b) => a.date.localeCompare(b.date) || a.start_time.localeCompare(b.start_time))
     .slice(0, 6);
 
-  const availableCount = STATIC_EQUIPMENT.filter(
+  const availableCount = db.equipment.filter(
     (eq) => getEquipmentStatusRecord(eq.id).status === 'Disponível'
   ).length;
 
@@ -78,7 +77,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({ onNa
         <div className="border border-slate-200 bg-white p-4">
           <p className="text-xs font-medium text-slate-500">Equipamentos disponíveis</p>
           <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-emerald-700">
-            {availableCount}/{STATIC_EQUIPMENT.length}
+            {availableCount}/{db.equipment.length}
           </p>
         </div>
       </div>
@@ -234,7 +233,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({ onNa
             </button>
           </div>
           <div className="divide-y divide-slate-200">
-            {STATIC_EQUIPMENT.map((eq) => {
+            {db.equipment.map((eq) => {
               const rec = getEquipmentStatusRecord(eq.id);
               return (
                 <div key={eq.id} className="flex items-center justify-between gap-4 px-5 py-3">

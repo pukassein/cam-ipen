@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Calendar, Plus, User, XCircle } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
-import { STATIC_EQUIPMENT } from '../../data/staticContent';
 import { camService } from '../../services/camService';
 import { BookingStatusText } from '../../components/ui/StatusIndicator';
 import { formatDateBR, toISODate } from '../../utils/formatters';
@@ -145,7 +144,7 @@ export const UserDashboardPage: React.FC = () => {
               ) : (
                 <ul className="mt-3 divide-y divide-slate-100 border-t border-slate-100">
                   {upcoming.map((b) => {
-                    const eq = STATIC_EQUIPMENT.find((e) => e.id === b.equipment_id);
+                    const eq = db.equipment.find((e) => e.id === b.equipment_id);
                     return (
                       <li key={b.id} className="py-3 flex items-center justify-between gap-3 text-xs">
                         <div>
@@ -178,7 +177,7 @@ export const UserDashboardPage: React.FC = () => {
               ) : (
                 <ul className="mt-3 divide-y divide-slate-100 border-t border-slate-100">
                   {pending.map((b) => {
-                    const eq = STATIC_EQUIPMENT.find((e) => e.id === b.equipment_id);
+                    const eq = db.equipment.find((e) => e.id === b.equipment_id);
                     return (
                       <li key={b.id} className="py-3 flex items-center justify-between gap-3 text-xs">
                         <div>
@@ -221,7 +220,7 @@ export const UserDashboardPage: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {(history.length === 0 ? myBookings : myBookings).map((b) => {
-                    const eq = STATIC_EQUIPMENT.find((e) => e.id === b.equipment_id);
+                    const eq = db.equipment.find((e) => e.id === b.equipment_id);
                     return (
                       <tr key={b.id}>
                         <td className="px-3 py-3 font-mono font-semibold text-slate-800">{b.booking_code}</td>

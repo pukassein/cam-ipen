@@ -118,3 +118,13 @@ export interface Announcement {
   created_at: string;
   updated_at: string;
 }
+
+export interface DynamicDatabaseState {
+  schemaVersion: number;
+  profiles: Profile[];
+  equipment: EquipmentRef[];
+  equipment_status: EquipmentOperationalStatus[];
+  availability_blocks: AvailabilityBlock[];
+  bookings: Booking[];
+  announcements: Announcement[];
+}
