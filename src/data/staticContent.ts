@@ -49,7 +49,6 @@ export const INSTITUTIONAL_INFO = {
   address: 'Av. Professor Lineu Prestes, 2242 — São Paulo, SP',
   phone: '(11) 2810-1660',
   email: 'centraldeanalises@ipen.br',
-  previous_website_url: 'https://sites.google.com/view/centraldeanalisesipen/Inicio',
   institutional_description:
     'A Central de Análises Multiusuário (CAM) do Instituto de Pesquisas Energéticas e Nucleares disponibiliza infraestrutura científica e técnicas avançadas de caracterização de materiais, apoiando atividades de pesquisa, desenvolvimento e inovação.',
   hero_title: 'Central de Análises Multiusuário',

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Clock, ExternalLink, Mail, MapPin, Phone, Send } from 'lucide-react';
+import { Clock, Mail, MapPin, Phone, Send } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { OPERATING_HOURS } from '../../config/schedulingRules';
 import { INSTITUTIONAL_INFO, STATIC_TEAM } from '../../data/staticContent';
@@ -87,17 +87,6 @@ export const ContactPage: React.FC = () => {
               ))}
             </div>
 
-            <div className="border-t border-slate-100 pt-4">
-              <a
-                href={INSTITUTIONAL_INFO.previous_website_url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0e7490] hover:underline"
-              >
-                <span>Website anterior da CAM-IPEN</span>
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
-            </div>
           </div>
         </div>
 

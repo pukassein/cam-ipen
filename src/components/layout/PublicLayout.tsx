@@ -164,16 +164,6 @@ export const PublicLayout: React.FC = () => {
                     Administração
                   </Link>
                 </li>
-                <li>
-                  <a
-                    href={INSTITUTIONAL_INFO.previous_website_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[#0e7490] hover:underline"
-                  >
-                    Website anterior
-                  </a>
-                </li>
               </ul>
             </div>
           </div>
